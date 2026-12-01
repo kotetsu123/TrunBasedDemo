@@ -15,7 +15,7 @@ public class SpawnRequest
 public class BattleSpawner : MonoBehaviour
 {
     [Serializable]
-    private sealed class PlayerPrefabOverride
+    private sealed class CharacterPrefabOverride
     {
         public string characterId = string.Empty;
         public GameObject prefab = null;
@@ -25,7 +25,7 @@ public class BattleSpawner : MonoBehaviour
     [SerializeField] private BattleManager battle;
     [SerializeField] private List<SpawnRequest> initialEnemies = new();
     [SerializeField] private List<SpawnRequest> initialPlayers = new();
-    [SerializeField] private List<PlayerPrefabOverride> playerPrefabOverrides = new();
+    [SerializeField] private List<CharacterPrefabOverride> playerPrefabOverrides = new();
     [SerializeField] private bool spawnOnStart = true;
     [SerializeField] private Canvas worldUICanvas;
 
@@ -33,6 +33,7 @@ public class BattleSpawner : MonoBehaviour
     [SerializeField] private EncounterDataBase encounterDatabase;
     [SerializeField] private EnemyCharacterDataBase enemyCharacterDatabase;
     [SerializeField] private GameObject enemyPrefab;
+    [SerializeField] private List<CharacterPrefabOverride> enemyPrefabOverrides = new();
     [SerializeField] private bool allowLegacyEnemyCharactersFallback = true;
 
     private bool _spawnInitialDone = false;
@@ -192,7 +193,7 @@ public class BattleSpawner : MonoBehaviour
                 SpawnRequest copiedRq = new SpawnRequest
                 {
                     team = req.team,
-                    prefabs = req.prefabs,
+                    prefabs = ResolveCharacterPrefab(req.characterData, req.prefabs, enemyPrefabOverrides),
                     characterData = req.characterData!= null ? req.characterData.Copy() : null
                 };
                 EnqueueOrSpawn(copiedRq);
@@ -241,8 +242,14 @@ public class BattleSpawner : MonoBehaviour
     }
     public GameObject ResolvePlayerPrefab(Character character, GameObject fallback)
     {
+        return ResolveCharacterPrefab(character, fallback, playerPrefabOverrides);
+    }
+
+    private static GameObject ResolveCharacterPrefab(Character character, GameObject fallback,
+        List<CharacterPrefabOverride> overrides)
+    {
         if (character == null || string.IsNullOrEmpty(character.characterId)) return fallback;
-        foreach (var entry in playerPrefabOverrides)
+        foreach (var entry in overrides)
         {
             if (entry != null && entry.prefab != null
                 && string.Equals(entry.characterId, character.characterId, StringComparison.OrdinalIgnoreCase))
@@ -413,7 +420,7 @@ public class BattleSpawner : MonoBehaviour
         SpawnRequest req = new SpawnRequest()
         {
             team = Team.Enemy,
-            prefabs = enemyPrefab,
+            prefabs = ResolveCharacterPrefab(battleEnemy, enemyPrefab, enemyPrefabOverrides),
             characterData = battleEnemy
         };
 

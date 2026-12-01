@@ -9,6 +9,7 @@ public class EnemyController : BaseController
     public override bool isDead =>data.isDead;
 
     public HpBar hpbarPrefab;
+    [SerializeField, Min(0f)] private float hpBarHeight = 1.5f;
     private HpBar hpBarInstance;
 
     [SerializeField]
@@ -133,7 +134,7 @@ public class EnemyController : BaseController
             hpBarInstance = Instantiate(hpbarPrefab, Vector3.zero, Quaternion.identity);
             hpBarInstance.transform.SetParent(worldUICanvas.transform, false);
             hpBarInstance.Bind(this); 
-            hpBarInstance.transform.position = transform.position + Vector3.up * 1.5f;
+            hpBarInstance.transform.position = transform.position + Vector3.up * hpBarHeight;
             hpBarInstance.UpdateHp();
         }
     }
