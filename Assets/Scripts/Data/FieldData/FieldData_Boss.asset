@@ -16,7 +16,7 @@ MonoBehaviour:
   spawnPoints:
   - spawnId: boss_spawn_001
     encounterId: encounter_boss_001
-    fieldPrefab: {fileID: 5530866489079673050, guid: 06a3c58cb3717ee4c8aebd5e256d6350, type: 3}
+    fieldPrefab: {fileID: 4944342754005161800, guid: 13076e946bd8d03478cf11bee080b8f7, type: 3}
     position: {x: 0, y: 0.5, z: 2}
     rotationEuler: {x: 0, y: 180, z: 0}
     wanderRadius: 0
