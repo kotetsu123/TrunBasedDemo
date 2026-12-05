@@ -68,6 +68,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 6
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 06fad870918987545b5df29e978d2e5f, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: b21e4f44ba37ce540a9347f133ffa755, type: 2}
     - target: {fileID: 8398063275710017751, guid: 06fad870918987545b5df29e978d2e5f, type: 3}
       propertyPath: m_Layer
       value: 6

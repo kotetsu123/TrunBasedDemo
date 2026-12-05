@@ -131,6 +131,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Ifrit_Model
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 06fad870918987545b5df29e978d2e5f, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: b21e4f44ba37ce540a9347f133ffa755, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
