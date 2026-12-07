@@ -76,11 +76,13 @@ public class FieldRecruitPointEntry
 public class FieldData : ScriptableObject
 {
     [SerializeField] private string fieldId;
+    [SerializeField, Min(0)] private int battleBackdropId; // 0 keeps the battle scene's default backdrop.
     [SerializeField] private List<FieldSpawnPointEntry> spawnPoints = new List<FieldSpawnPointEntry>();
     [SerializeField] private List<FieldObjectEntry> fieldObjects = new List<FieldObjectEntry>();
     [SerializeField] private List<FieldRecruitPointEntry> recruitPoints = new List<FieldRecruitPointEntry>();
 
     public string FieldId => fieldId;
+    public int BattleBackdropId => battleBackdropId;
     public IReadOnlyList<FieldSpawnPointEntry> SpawnPoints => spawnPoints;
     public IReadOnlyList<FieldObjectEntry> FieldObjects => fieldObjects;
     public IReadOnlyList<FieldRecruitPointEntry> RecruitPoints => recruitPoints;

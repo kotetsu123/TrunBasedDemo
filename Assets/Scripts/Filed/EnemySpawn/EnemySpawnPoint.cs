@@ -25,12 +25,13 @@ public class EnemySpawnPoint : MonoBehaviour
     public float WanderRadius => wanderRadius;
     public bool IsStationary => isStationary;
     public string EnemyId => enemyId;
+    public int BattleBackdropId { get; private set; }
 
     // Boss-like spawn points stay cleared forever. Timed spawn points can come back after RespawnSeconds.
     public bool CanRespawn => respawnType == EnemySpawnRespawnType.Timed;
     public float RespawnSeconds => Mathf.Max(0f, respawnSeconds);
 
-    public void Configure(FieldSpawnPointEntry entry)
+    public void Configure(FieldSpawnPointEntry entry, int battleBackdropId = 0)
     {
         if (entry == null)
             return;
@@ -43,6 +44,7 @@ public class EnemySpawnPoint : MonoBehaviour
         enemyId = entry.EnemyId;
         respawnType = entry.RespawnType;
         respawnSeconds = entry.RespawnSeconds;
+        BattleBackdropId = battleBackdropId;
 
         transform.SetPositionAndRotation(entry.Position, entry.Rotation);
     }

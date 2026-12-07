@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: FieldData_Test
   m_EditorClassIdentifier: 
   fieldId: 
+  battleBackdropId: 1
   spawnPoints:
   - spawnId: test_field_spawn_001
     encounterId: encounter_slime_3

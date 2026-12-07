@@ -14,9 +14,11 @@ public sealed class CaveTunnelGeometry
     readonly List<Segment> segments = new List<Segment>();
     public readonly Layout layout;
 
-    public CaveTunnelGeometry()
+    public CaveTunnelGeometry() : this(JsonUtility.FromJson<Layout>(File.ReadAllText(LayoutPath))) { }
+
+    public CaveTunnelGeometry(Layout layout)
     {
-        layout = JsonUtility.FromJson<Layout>(File.ReadAllText(LayoutPath));
+        this.layout = layout;
         if (layout?.routes == null || layout.routes.Length == 0) throw new InvalidDataException("No cave routes.");
         foreach (var route in layout.routes)
         {

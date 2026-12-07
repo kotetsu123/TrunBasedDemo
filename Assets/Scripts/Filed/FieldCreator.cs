@@ -127,7 +127,7 @@ public class FieldCreator : MonoBehaviour
             spawnPointTransform.SetParent(GetSpawnPointRoot());
 
             EnemySpawnPoint spawnPoint = spawnPointObject.AddComponent<EnemySpawnPoint>();
-            spawnPoint.Configure(entry);
+            spawnPoint.Configure(entry, fieldData.BattleBackdropId);
             generatedSpawnPoints.Add(spawnPoint);
         }
 

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: FieldData_Boss
   m_EditorClassIdentifier: 
   fieldId: Boss_Field
+  battleBackdropId: 0
   spawnPoints:
   - spawnId: boss_spawn_001
     encounterId: encounter_boss_001

@@ -3146,6 +3146,7 @@ GameObject:
   m_Component:
   - component: {fileID: 629646182}
   - component: {fileID: 629646181}
+  - component: {fileID: 629646183}
   m_Layer: 0
   m_Name: BattleSpawner
   m_TagString: Untagged
@@ -3153,6 +3154,30 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &629646183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 629646180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: babec813e34ddd842ba34398e813885a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  defaultGround: {fileID: 489926879}
+  battleKey: {fileID: 705507994}
+  backdrops:
+  - id: 1
+    prefab: {fileID: 2890747089497932780, guid: 1795511e0f449914bafc1883d4fd5e14, type: 3}
+    hideDefaultGround: 1
+    overrideLighting: 1
+    keyLightMultiplier: 0.56
+    reflectionIntensity: 0.18
+    fogEnabled: 1
+    fogColor: {r: 0.095, g: 0.1, b: 0.09, a: 1}
+    fogDensity: 0.028
 --- !u!114 &629646181
 MonoBehaviour:
   m_ObjectHideFlags: 0

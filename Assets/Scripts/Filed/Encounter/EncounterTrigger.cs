@@ -30,6 +30,9 @@ public class EncounterTrigger : MonoBehaviour
     private float nextGroupLinkRefreshTime;
     private Material runtimeGroupLinkMaterial;
     private EnemyFieldController cachedFieldEnemy;
+    private int battleBackdropId;
+
+    public void SetBattleBackdropId(int id) => battleBackdropId = id;
 
     private void Awake()
     {
@@ -233,7 +236,8 @@ public class EncounterTrigger : MonoBehaviour
                 other.transform.position,
                 other.transform.rotation,
                 spawnIds,
-                encounterIds);
+                encounterIds,
+                battleBackdropId: battleBackdropId);
 
             SimplePlayerMovement playerController = other.gameObject.GetComponent<SimplePlayerMovement>();
             Rigidbody playerRigidbody = other.gameObject.GetComponent<Rigidbody>();

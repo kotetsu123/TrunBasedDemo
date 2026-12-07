@@ -20,6 +20,7 @@ public static class FieldBattleContext
     public static bool HasFieldReturnData { get; private set; }
 
     public static string CurrentEncounterId { get; private set;}
+    public static int BattleBackdropId { get; private set; }
 
     public static float EncounterCooldownUntilTime { get; private set; }
 
@@ -60,12 +61,14 @@ public static class FieldBattleContext
         Quaternion playerRot,
         IReadOnlyList<string> newTriggeredSpawnIds,
         IReadOnlyList<string> newEncounterIds,
-        bool bossStoryBattle = false)
+        bool bossStoryBattle = false,
+        int battleBackdropId = 0)
     {
         LastFieldSceneName = fieldSceneName;
         PlayerPositionBeforeBattle = playerPos;
         PlayerRotationBeforeBattle = playerRot;
         HasFieldReturnData = true;
+        BattleBackdropId = battleBackdropId;
         IsBossStoryBattle = bossStoryBattle;
         bossStoryRetreatQueued = false;
 
@@ -225,6 +228,7 @@ public static class FieldBattleContext
         IsBossStoryBattle = false;
         bossStoryRetreatQueued = false;
         CurrentEncounterId = null;
+        BattleBackdropId = 0;
         triggeredSpawnIds.Clear();
         currentEncounterIds.Clear();
     }

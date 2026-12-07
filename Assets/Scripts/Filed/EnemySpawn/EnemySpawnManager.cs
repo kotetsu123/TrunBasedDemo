@@ -121,6 +121,9 @@ public class EnemySpawnManager : MonoBehaviour
 
         EnemyFieldController fieldEnemy = enemy.GetComponent<EnemyFieldController>();
 
+        if (enemy.TryGetComponent(out EncounterTrigger encounterTrigger))
+            encounterTrigger.SetBattleBackdropId(point.BattleBackdropId);
+
         if (fieldEnemy != null)
         {
             fieldEnemy.Init(
