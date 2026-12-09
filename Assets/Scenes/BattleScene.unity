@@ -3368,6 +3368,8 @@ MonoBehaviour:
   enemyPrefabOverrides:
   - characterId: boss_001
     prefab: {fileID: 4641745865522902282, guid: 865fe9cb081887a469f225c742268373, type: 3}
+  - characterId: slime
+    prefab: {fileID: 7807199863160897139, guid: f2763bc3bbe22454bb51a0d4fb3f2712, type: 3}
   allowLegacyEnemyCharactersFallback: 0
 --- !u!4 &629646182
 Transform:
