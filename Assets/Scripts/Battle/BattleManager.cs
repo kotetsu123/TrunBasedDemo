@@ -844,6 +844,7 @@ public class BattleManager : MonoBehaviour
 
         bool isSelfSkill=skill.targetType == SkillTargetType.Self || target == actor;
         bool isEnemyToEnemySkill=actor.data.Team == Team.Enemy && target.data.Team==Team.Enemy;
+        var attackFeedback = actor.GetComponent<BattleAttackFeedback>();
 
         cameraDirector?.LockCamera();
         try
@@ -857,6 +858,10 @@ public class BattleManager : MonoBehaviour
             {
                 cameraDirector?.FocusActorTurnShot(actor);
             }
+            else if (attackFeedback != null && attackFeedback.UsesBounce && attackFeedback.MatchesSkill(skill))
+            {
+                cameraDirector?.FocusBounceAttackShot(actor, target, skillCameraLeadTime);
+            }
             else
             {
                 cameraDirector?.FocusPlayerSideInteractionShot(actor, target);
@@ -866,7 +871,6 @@ public class BattleManager : MonoBehaviour
             yield return new WaitForSeconds(skillCameraLeadTime);
             if (actor == null || target == null) yield break;
 
-            var attackFeedback = actor.GetComponent<BattleAttackFeedback>();
             var fireFeedback = actor.GetComponent<BattleFireFeedback>();
             if (attackFeedback != null && attackFeedback.isActiveAndEnabled && attackFeedback.MatchesSkill(skill))
             {

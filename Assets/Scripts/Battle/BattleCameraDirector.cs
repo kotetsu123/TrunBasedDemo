@@ -244,6 +244,20 @@ public class BattleCameraDirector : MonoBehaviour
             
         FocusPlayerSideTargetPreviewShot(actor, target);
     }
+    public void FocusBounceAttackShot(BaseController actor, BaseController target, float duration)
+    {
+        if (actor == null || target == null || targetCamera == null || interactionShotPoint == null) return;
+
+        // Frame the jump from the party's flank, keeping the impact clear of the player's back.
+        float framing = Mathf.Max(1f, 1.65f / targetCamera.aspect);
+        Vector3 position = target.transform.position + new Vector3(4.4f, 2.25f, -2.75f) * framing;
+        Vector3 incoming = (actor.transform.position - position).normalized;
+        Vector3 receiver = (target.transform.position - position).normalized;
+        Vector3 aim = Vector3.Lerp(receiver, incoming, 0.46f) + Vector3.up * 0.05f;
+        interactionShotPoint.SetPositionAndRotation(position, Quaternion.LookRotation(aim));
+        MoveToShot(interactionShotPoint, duration);
+    }
+
     public void FocusMeleeAttackShot(BaseController actor, BaseController target, float? duration = null,
         Vector3? approachPosition = null)
     {
