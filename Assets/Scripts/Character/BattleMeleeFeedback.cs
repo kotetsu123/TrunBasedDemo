@@ -11,6 +11,8 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private Transform motionRoot;
     [SerializeField] private AnimationClip attackClip;
+    [Tooltip("Close the distance during the swing instead of blinking to the target.")]
+    [SerializeField] private bool advanceOnSwing;
     [SerializeField] private BattleBlinkFeedback blinkFeedback;
     [SerializeField] private SkillData backstabSkill;
     [SerializeField] private BattleBackstabSlashFeedback backstabSlash;
@@ -29,6 +31,8 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
 
     public MeleePhase Phase { get; private set; }
     public bool IsPlaying => _playing;
+    public bool AdvancesOnSwing => advanceOnSwing;
+    public float ContactProgress { get; private set; }
     public Transform MotionRoot => motionRoot;
     public bool MatchesBackstab(SkillData skill) => skill != null && skill == backstabSkill;
     public bool IsReady => isActiveAndEnabled && controller != null && animator != null
@@ -71,27 +75,44 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
         _restPosition = motionRoot.localPosition;
         _restRotation = motionRoot.localRotation;
         _playing = true;
+        bool contactShot = false;
         try
         {
             Vector3 contact = GetContactPosition(target, fromBehind);
-            Face(target.position - motionRoot.position);
             Phase = MeleePhase.Approach;
-            yield return Blink(contact, target, fromBehind);
+            Face(target.position - motionRoot.position);
+            if (!advanceOnSwing)
+                yield return Blink(contact, target, fromBehind);
             if (!CanContinue()) yield break;
 
             if (CanStrike(target))
             {
-                Face(target.position - motionRoot.position);
+                Face(target.position - (advanceOnSwing ? contact : motionRoot.position));
                 Phase = MeleePhase.Strike;
+                contactShot = advanceOnSwing;
                 onApproachComplete?.Invoke();
                 animator.CrossFadeInFixedTime(Attack, blendTime, 0, 0f);
                 float duration = Mathf.Max(0.01f, attackClip.length);
                 float hitTime = duration * Mathf.Clamp01(impactNormalizedTime);
-                yield return Wait(hitTime);
+                if (advanceOnSwing)
+                {
+                    // Animator evaluates frame zero on the first update. Travel inside the windup.
+                    yield return null;
+                    yield return Travel(contact, hitTime, false);
+                }
+                else yield return Wait(hitTime);
                 if (!CanContinue()) yield break;
                 if (CanStrike(target)) ResolveImpact(target, onImpact, fromBehind);
-                yield return Wait(duration - hitTime);
+                float recovery = duration - hitTime;
+                float retreat = advanceOnSwing ? Mathf.Min(0.15f, recovery) : 0f;
+                yield return Wait(recovery - retreat);
                 if (!CanContinue()) yield break;
+                if (advanceOnSwing)
+                {
+                    Phase = MeleePhase.Return;
+                    yield return Travel(contact, retreat, true);
+                    yield break;
+                }
             }
 
             // Formation and click colliders remain at home; only the display hierarchy travels.
@@ -100,7 +121,30 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
             Vector3 home = motionRoot.parent.TransformPoint(_restPosition);
             yield return Blink(home, null);
         }
-        finally { Restore(); }
+        finally
+        {
+            Restore();
+            if (contactShot) onReturnStart?.Invoke();
+        }
+    }
+
+    private IEnumerator Travel(Vector3 contact, float duration, bool returning)
+    {
+        if (!CanContinue()) yield break;
+        Vector3 home = motionRoot.parent.TransformPoint(_restPosition);
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            if (!CanContinue()) yield break;
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            ContactProgress = returning ? 1f - t : t;
+            // Plant before impact; withdraw only in the last part of the recovery.
+            float stride = returning ? 1f - Mathf.SmoothStep(0f, 1f, t)
+                : Mathf.SmoothStep(0f, 1f, t / 0.78f);
+            motionRoot.position = Vector3.Lerp(home, contact, stride);
+            yield return null;
+        }
     }
 
     private void ResolveImpact(Transform target, Action onImpact, bool fromBehind)
@@ -205,6 +249,7 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
             motionRoot.localRotation = _restRotation;
         }
         _playing = false;
+        ContactProgress = 0f;
         Phase = MeleePhase.Idle;
         if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
             animator.Play(Idle, 0, 0f);

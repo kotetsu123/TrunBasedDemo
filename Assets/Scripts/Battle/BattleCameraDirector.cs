@@ -30,6 +30,9 @@ public class BattleCameraDirector : MonoBehaviour
     private Vector3 _meleeTravelPosition;
     private Quaternion _meleeTravelRotation;
     private bool _hasMeleeTravelShot;
+    private BattleMeleeFeedback _advancingMelee;
+    private Vector3 _travelAim;
+    private Vector3 _contactAim;
 
     public bool IsLocked => _isLocked;
     public bool IsMoving => _cameraMoveRoutine != null;
@@ -262,6 +265,9 @@ public class BattleCameraDirector : MonoBehaviour
         Vector3? approachPosition = null)
     {
         if (actor == null || target == null || targetCamera == null || interactionShotPoint == null) return;
+        _advancingMelee = actor.TryGetComponent<BattleMeleeFeedback>(out var melee) && melee.AdvancesOnSwing ? melee : null;
+        _hasMeleeTravelShot = true;
+        if (_advancingMelee != null) return;
         var actorCollider = actor.GetComponent<Collider>();
         var targetCollider = target.GetComponent<Collider>();
         Bounds bounds = actorCollider != null ? actorCollider.bounds : new Bounds(actor.transform.position, Vector3.one * 2f);
@@ -282,11 +288,18 @@ public class BattleCameraDirector : MonoBehaviour
         MoveToMeleeBounds(bounds, rotation, duration);
         _meleeTravelPosition = interactionShotPoint.position;
         _meleeTravelRotation = rotation;
-        _hasMeleeTravelShot = true;
     }
     public void FocusMeleeContactShot(BaseController actor, BaseController target)
     {
         if (!_hasMeleeTravelShot || actor == null || target == null || targetCamera == null || interactionShotPoint == null) return;
+        if (_advancingMelee != null)
+        {
+            _meleeTravelPosition = targetCamera.transform.position;
+            _meleeTravelRotation = targetCamera.transform.rotation;
+            _travelAim = _meleeTravelPosition + targetCamera.transform.forward * Vector3.Distance(_meleeTravelPosition, target.transform.position);
+            FrameAdvancingStrike(actor, target);
+            return;
+        }
         var renderers = actor.GetComponentsInChildren<SkinnedMeshRenderer>();
         Bounds bounds = renderers.Length > 0 ? renderers[0].bounds : new Bounds(actor.transform.position, Vector3.one * 2f);
         for (int i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
@@ -295,11 +308,47 @@ public class BattleCameraDirector : MonoBehaviour
         bounds.Expand(0.6f);
         MoveToMeleeBounds(bounds, _meleeTravelRotation, 0.12f);
     }
+    private void FrameAdvancingStrike(BaseController actor, BaseController target)
+    {
+        // Frame the destination once, before recoil or a lethal hit can move the target.
+        var visual = _advancingMelee.MotionRoot;
+        var body = actor.TryGetComponent<Collider>(out var actorBox) ? actorBox.bounds : new Bounds(actor.transform.position, Vector3.one * 2f);
+        var victim = target.TryGetComponent<Collider>(out var hitBox) ? hitBox.bounds : new Bounds(target.transform.position, Vector3.one);
+        body.center += _advancingMelee.GetContactPosition(target.transform) - actor.transform.position;
+        float floor = Mathf.Min(body.min.y, victim.min.y);
+        float height = Mathf.Max(body.size.y, victim.size.y);
+        float distance = height * 0.56f / Mathf.Tan(targetCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        distance *= Mathf.Max(1f, 1.6f / targetCamera.aspect);
+        // Sword side, slightly behind the attacker: near left silhouette, far right victim.
+        float lowTarget = Mathf.Clamp01(1f - victim.size.y / body.size.y);
+        Vector3 position = body.center + (visual.right - visual.forward * (0.28f - 0.4f * lowTarget)) * distance;
+        position.y = floor + height * (0.56f - 0.19f * lowTarget);
+        _contactAim = Vector3.Lerp(body.center, victim.center, 0.4f);
+        _contactAim.y = floor + height * 0.57f;
+        interactionShotPoint.SetPositionAndRotation(position, Quaternion.LookRotation(_contactAim - position));
+    }
+
+    private void LateUpdate()
+    {
+        if (_advancingMelee == null || !_advancingMelee.IsPlaying || targetCamera == null || interactionShotPoint == null) return;
+        // Let the attacker move first. Blend the aim, not the rotation, to keep the target in frame.
+        float t = _advancingMelee.ContactProgress;
+        if (_advancingMelee.Phase != BattleMeleeFeedback.MeleePhase.Return)
+            t = Mathf.InverseLerp(0.18f, 1f, t);
+        t = Mathf.SmoothStep(0f, 1f, t);
+        Vector3 position = Vector3.Lerp(_meleeTravelPosition, interactionShotPoint.position, t);
+        // Clear the front of the formation before dropping to the strike height.
+        position.y = Mathf.Lerp(_meleeTravelPosition.y, interactionShotPoint.position.y, t * t * t);
+        Vector3 aim = Vector3.Lerp(_travelAim, _contactAim, t);
+        targetCamera.transform.SetPositionAndRotation(position, Quaternion.LookRotation(aim - position));
+    }
     public void RestoreMeleeTravelShot()
     {
         if (!_hasMeleeTravelShot || targetCamera == null || interactionShotPoint == null) return;
         interactionShotPoint.SetPositionAndRotation(_meleeTravelPosition, _meleeTravelRotation);
-        MoveToShot(interactionShotPoint, 0.16f);
+        if (_advancingMelee != null) SnapToShot(interactionShotPoint);
+        else MoveToShot(interactionShotPoint, 0.16f);
+        _advancingMelee = null;
     }
     private void MoveToMeleeBounds(Bounds bounds, Quaternion rotation, float? duration)
     {

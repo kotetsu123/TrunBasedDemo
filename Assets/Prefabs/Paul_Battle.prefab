@@ -670,6 +670,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Paul_Battle
       objectReference: {fileID: 0}
+    - target: {fileID: 910000000000000103, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+      propertyPath: hitAnimator
+      value:
+      objectReference: {fileID: 559519636066905223}
+    - target: {fileID: 910000000000000203, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+      propertyPath: meleeFeedback
+      value:
+      objectReference: {fileID: 7388540590953161269}
     - target: {fileID: 2055821088294449597, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0.94
@@ -740,8 +748,51 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 910000000000000202, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1677374247487801357}
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 154685258426240943, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7388540590953161269}
   m_SourcePrefab: {fileID: 100100000, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+--- !u!114 &2893312363448428021 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8011914668998644558, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+  m_PrefabInstance: {fileID: 5122586957954758331}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4986215820453312788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b8c09e4c39efc2459584cfa6539f021, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+--- !u!1 &4986215820453312788 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 154685258426240943, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+  m_PrefabInstance: {fileID: 5122586957954758331}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7388540590953161269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4986215820453312788}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3258ce323c138bf4982413ad87b89d77, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  controller: {fileID: 2893312363448428021}
+  animator: {fileID: 559519636066905223}
+  motionRoot: {fileID: 5456090741516940913}
+  attackClip: {fileID: 7400000, guid: 9fa19a6304056c54aad0a388636f4b87, type: 2}
+  advanceOnSwing: 1
+  blinkFeedback: {fileID: 0}
+  backstabSkill: {fileID: 0}
+  backstabSlash: {fileID: 0}
+  blinkTime: 0.06
+  contactGap: 0.42
+  impactNormalizedTime: 0.3478261
+  blendTime: 0.03
 --- !u!4 &5456090741516940913 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 910000000000000202, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
