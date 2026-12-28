@@ -11,6 +11,8 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private Transform motionRoot;
     [SerializeField] private AnimationClip attackClip;
+    [Tooltip("Animator trigger for the swing. Leave empty to crossfade directly to Attack.")]
+    [SerializeField] private string attackTrigger;
     [Tooltip("Close the distance during the swing instead of blinking to the target.")]
     [SerializeField] private bool advanceOnSwing;
     [SerializeField] private BattleBlinkFeedback blinkFeedback;
@@ -76,6 +78,7 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
         _restRotation = motionRoot.localRotation;
         _playing = true;
         bool contactShot = false;
+        bool completed = false;
         try
         {
             Vector3 contact = GetContactPosition(target, fromBehind);
@@ -91,7 +94,14 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
                 Phase = MeleePhase.Strike;
                 contactShot = advanceOnSwing;
                 onApproachComplete?.Invoke();
-                animator.CrossFadeInFixedTime(Attack, blendTime, 0, 0f);
+                if (string.IsNullOrEmpty(attackTrigger))
+                    animator.CrossFadeInFixedTime(Attack, blendTime, 0, 0f);
+                else
+                {
+                    // A hit requested earlier in this frame must not fire after the swing.
+                    if (TryGetComponent<BattleHitFeedback>(out var hit)) hit.ClearPendingHit();
+                    animator.SetTrigger(attackTrigger);
+                }
                 float duration = Mathf.Max(0.01f, attackClip.length);
                 float hitTime = duration * Mathf.Clamp01(impactNormalizedTime);
                 if (advanceOnSwing)
@@ -111,6 +121,7 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
                 {
                     Phase = MeleePhase.Return;
                     yield return Travel(contact, retreat, true);
+                    completed = CanContinue();
                     yield break;
                 }
             }
@@ -120,10 +131,11 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
             onReturnStart?.Invoke();
             Vector3 home = motionRoot.parent.TransformPoint(_restPosition);
             yield return Blink(home, null);
+            completed = CanContinue();
         }
         finally
         {
-            Restore();
+            Restore(completed);
             if (contactShot) onReturnStart?.Invoke();
         }
     }
@@ -238,7 +250,7 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
         Restore();
     }
 
-    private void Restore()
+    private void Restore(bool completed = false)
     {
         if (!CanAnimate() && blinkFeedback != null) blinkFeedback.Clear();
         RestoreRenderers();
@@ -251,8 +263,14 @@ public sealed class BattleMeleeFeedback : MonoBehaviour
         _playing = false;
         ContactProgress = 0f;
         Phase = MeleePhase.Idle;
-        if (animator != null && animator.isActiveAndEnabled && animator.runtimeAnimatorController != null)
-            animator.Play(Idle, 0, 0f);
+        if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+        if (!string.IsNullOrEmpty(attackTrigger))
+        {
+            // The controller returns to Idle on exit time. Only force a reset on cancellation.
+            if (completed) return;
+            animator.ResetTrigger(attackTrigger);
+        }
+        animator.Play(Idle, 0, 0f);
     }
 
     private void OnDisable() => Restore();

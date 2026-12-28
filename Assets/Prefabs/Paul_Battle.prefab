@@ -674,6 +674,10 @@ PrefabInstance:
       propertyPath: hitAnimator
       value:
       objectReference: {fileID: 559519636066905223}
+    - target: {fileID: 910000000000000103, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
+      propertyPath: hitTrigger
+      value: Hit
+      objectReference: {fileID: 0}
     - target: {fileID: 910000000000000203, guid: ba15f232e534dea47990e21a5bb5890d, type: 3}
       propertyPath: meleeFeedback
       value:
@@ -785,6 +789,7 @@ MonoBehaviour:
   animator: {fileID: 559519636066905223}
   motionRoot: {fileID: 5456090741516940913}
   attackClip: {fileID: 7400000, guid: 9fa19a6304056c54aad0a388636f4b87, type: 2}
+  attackTrigger: Attack
   advanceOnSwing: 1
   blinkFeedback: {fileID: 0}
   backstabSkill: {fileID: 0}

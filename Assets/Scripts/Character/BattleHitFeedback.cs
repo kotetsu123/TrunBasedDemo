@@ -8,6 +8,8 @@ public sealed class BattleHitFeedback : MonoBehaviour
     [SerializeField] private Transform visualRoot;
     [Tooltip("Optional. Play the Hit state instead of the position punch.")]
     [SerializeField] private Animator hitAnimator;
+    [Tooltip("Animator trigger for damage. Leave empty to play the Hit state directly.")]
+    [SerializeField] private string hitTrigger;
     [SerializeField] private Vector3 localPunch = new Vector3(0f, 0f, -0.16f);
     [SerializeField, Min(0.01f)] private float duration = 0.25f;
     [SerializeField, Range(1, 10)] private int vibrato = 4;
@@ -44,7 +46,10 @@ public sealed class BattleHitFeedback : MonoBehaviour
         {
             // The strike and its recovery use the same Animator layer.
             if (TryGetComponent<BattleMeleeFeedback>(out var melee) && melee.IsPlaying) return;
-            hitAnimator.Play(Hit, 0, 0f);
+            if (string.IsNullOrEmpty(hitTrigger))
+                hitAnimator.Play(Hit, 0, 0f);
+            else
+                hitAnimator.SetTrigger(hitTrigger);
             return;
         }
 
@@ -58,8 +63,16 @@ public sealed class BattleHitFeedback : MonoBehaviour
             });
     }
 
+    internal void ClearPendingHit()
+    {
+        if (!string.IsNullOrEmpty(hitTrigger) && hitAnimator != null && hitAnimator.isActiveAndEnabled
+            && hitAnimator.runtimeAnimatorController != null)
+            hitAnimator.ResetTrigger(hitTrigger);
+    }
+
     private void OnDisable()
     {
+        ClearPendingHit();
         if (_bound && controller != null)
             controller.OnDamageTaken -= HandleDamageTaken;
         StopAndRestore();
