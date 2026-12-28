@@ -8,13 +8,26 @@ public class BattleCommandPanel : MonoBehaviour
     public event Action<CommandType> OnCommandSelected;
 
     [SerializeField] private CanvasGroup canvasGroup;
+    [SerializeField] private GameObject confirmHint;
+    [SerializeField] private GameObject doubleClickHint;
 
     private void Awake()
     {
         HideImmediate();
+        SetConfirmHint(false);
     }
+
+    public void SetConfirmHint(bool visible, bool allowDoubleClick = false)
+    {
+        if (confirmHint == null) return;
+        if (visible && doubleClickHint != null)
+            doubleClickHint.SetActive(allowDoubleClick);
+        confirmHint.SetActive(visible);
+    }
+
     public void Show()
     {
+        SetConfirmHint(false);
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 1f;
@@ -24,6 +37,7 @@ public class BattleCommandPanel : MonoBehaviour
     }
     public void Hide()
     {
+        SetConfirmHint(false);
         if (canvasGroup != null)
         {
             canvasGroup.alpha = 0f;

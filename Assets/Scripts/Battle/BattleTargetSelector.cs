@@ -16,6 +16,19 @@ public class BattleTargetSelector : MonoBehaviour
     [SerializeField] private BattleFormation formation;
 
     private readonly List<RaycastResult> _pointerHits = new List<RaycastResult>();
+    private const float DoubleClickWindow = 0.35f;
+    private BaseController _clickedTarget;
+    private float _lastClickTime;
+    private bool _doubleClicked;
+
+    public bool HasDoubleClick => _doubleClicked && _clickedTarget != null
+        && _clickedTarget == battleManager.CurrentTarget;
+
+    public void ResetClicks()
+    {
+        _clickedTarget = null;
+        _doubleClicked = false;
+    }
 
     private void Awake()
     {
@@ -30,6 +43,11 @@ public class BattleTargetSelector : MonoBehaviour
         if (actor == null || actor.data == null) return;
         if (actor.data.Team != Team.Player) return;
 
+        if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.D))
+            ResetClicks();
+        else if (Input.GetMouseButtonDown(0))
+            HandleTargetClick(actor, targetType);
+
         if (targetType == SkillTargetType.Self)
         {
             if (battleManager.CurrentTarget != actor)
@@ -40,8 +58,6 @@ public class BattleTargetSelector : MonoBehaviour
            
         if (targetType == SkillTargetType.EnemySingle)
         {
-            //鼠标点击 切换目标
-            HandleMouseClickSelectEnemy(actor);
             //Tab切换
             CycleEnemyTarget(actor);
             // A/D 切换
@@ -49,9 +65,11 @@ public class BattleTargetSelector : MonoBehaviour
                 SelectEnemyLeftRight(-1);
             if (Input.GetKeyDown(KeyCode.D))
                 SelectEnemyLeftRight(1);
-            //如果目标死了/无效了，自动选一个目标
             if (!IsValidEnemyTarget(actor, battleManager.CurrentTarget))
+            {
+                ResetClicks();
                 AutoPickTargetIfNeeded(actor);
+            }
         }
 
         if (targetType == SkillTargetType.AllySingle || targetType == SkillTargetType.AllyDeadSingle)
@@ -201,27 +219,27 @@ public class BattleTargetSelector : MonoBehaviour
 
 
     }
-    //点击检测，切换目标
-    private void HandleMouseClickSelectEnemy(BaseController actor)
+    private void HandleTargetClick(BaseController actor, SkillTargetType type)
     {
-        if (mainCamera == null) return;
-        if (!Input.GetMouseButtonDown(0)) return;
-
-        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit, clickMaxDistance, enemyClickMask))
+        var target = PickTarget(Input.mousePosition, type);
+        if (!IsValidTarget(actor, target, type))
         {
-
-            var targetable = hit.collider.GetComponentInParent<Targetable>();
-            if (targetable != null && IsValidEnemyTarget(actor, targetable.controller))
-            {
-                battleManager.SetCurrentTarget(targetable.controller);
-                battleManager.SetPreviewTarget(targetable.controller);
-            }
+            ResetClicks();
+            return;
         }
+
+        // Auto-selection is not a click. Keep the second click until the camera settles.
+        _doubleClicked = target == battleManager.CurrentTarget && target == _clickedTarget
+            && Time.unscaledTime - _lastClickTime <= DoubleClickWindow;
+        _clickedTarget = target;
+        _lastClickTime = Time.unscaledTime;
+
+        if (target == battleManager.CurrentTarget) return;
+        battleManager.SetCurrentTarget(target);
+        battleManager.SetPreviewTarget(target);
     }
     private void HandleAllySelectionInput(BaseController actor, SkillTargetType targetType)
     {
-        HandleMouseClickSelectAlly(actor, targetType);
 
         if (targetType == SkillTargetType.AllyDeadSingle)
             CycleDeadAllyTarget(actor);
@@ -276,36 +294,28 @@ public class BattleTargetSelector : MonoBehaviour
             SetAllyTarget(list[next]);
     }
 
-    private void HandleMouseClickSelectAlly(BaseController actor, SkillTargetType targetType)
+    private BaseController PickTarget(Vector2 position, SkillTargetType type)
     {
-        if (!Input.GetMouseButtonDown(0)) return;
-
         if (EventSystem.current != null)
         {
-            _pointerHits.Clear();
-            var pointer = new PointerEventData(EventSystem.current) { position = Input.mousePosition };
+            var pointer = new PointerEventData(EventSystem.current) { position = position };
             EventSystem.current.RaycastAll(pointer, _pointerHits);
             if (_pointerHits.Count > 0)
             {
-                // Only the frontmost HUD may select a target; other UI blocks world clicks.
+                // Only the frontmost party HUD is a target. Never click through a menu.
                 var hud = _pointerHits[0].gameObject.GetComponentInParent<PlayerHudItem>();
-                if (hud != null && IsValidTarget(actor, hud.Bount, targetType))
-                    SetAllyTarget(hud.Bount);
-                return;
+                return hud != null ? hud.Bount : null;
             }
         }
 
-        if (mainCamera == null) return;
+        var mask = type == SkillTargetType.EnemySingle ? enemyClickMask : allyClickMask;
+        if (mainCamera == null || !Physics.Raycast(mainCamera.ScreenPointToRay(position),
+            out RaycastHit hit, clickMaxDistance, mask))
+            return null;
 
-        Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit, clickMaxDistance, allyClickMask))
-        {
-            var targetable = hit.collider.GetComponentInParent<Targetable>();
-            var target = targetable != null && targetable.controller != null
-                ? targetable.controller
-                : hit.collider.GetComponentInParent<BaseController>();
-            if (IsValidTarget(actor, target, targetType))
-                SetAllyTarget(target);
-        }
+        var targetable = hit.collider.GetComponentInParent<Targetable>();
+        return targetable != null && targetable.controller != null
+            ? targetable.controller
+            : hit.collider.GetComponentInParent<BaseController>();
     }
 }

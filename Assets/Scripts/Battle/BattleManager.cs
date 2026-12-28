@@ -490,7 +490,6 @@ public class BattleManager : MonoBehaviour
     {
         actionChosen = false;
 
-        Debug.Log("press the space key attack the enemy");
         _currentCommand = CommandType.None;
         //回合开始先自动选一个目标（如果当前目标无效的话）
         //进入玩家决策状态时，刷新到默认对峙镜头
@@ -523,89 +522,30 @@ public class BattleManager : MonoBehaviour
             //选中返回
             HandleCancelInput();
 
-            //还没选指令时，只等菜单按钮
-            if (_currentCommand == CommandType.None)
-            {
-                yield return null;
-                continue;
-            }
-            //选了attack 之后，才允许目标切换和确认
-            if (_currentCommand == CommandType.Attack)
-            {
-                
-                targetSelector.HandleTargetSelectionInput(actor,_currentTargetType);
-                // 按空格攻击
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    if (!CanConfirmAction())
-                    {
-                        yield return null;
-                        continue;
-                    }
-
-                    var target = _currentTarget;
-                    if (targetSelector.IsValidEnemyTarget(actor, target))
-                    {
-                        actionChosen = true;
-                        yield return StartCoroutine(PlayAttackSequence(actor, target));
-                        
-                    }                   
-                }
-            }
-           
-            else if (_currentCommand == CommandType.Skill) {
-
-                if (_selectedSkill == null){
-                    yield return null;
-                    continue;
-                }
-                targetSelector.HandleTargetSelectionInput(actor, _currentTargetType);
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    if (!CanConfirmAction())
-                    {
-                        yield return null;
-                        continue;
-                    }
-
-                    yield return StartCoroutine(ConfirmSelectedSkill(actor));
-                }
-            }
-            else if (_currentCommand == CommandType.Item)
-            {
-                if (_selectedItem == null)
-                {
-                    yield return null;
-                    continue;
-                }
-                targetSelector.HandleTargetSelectionInput(actor, _currentTargetType);
-
-                if (Input.GetKeyDown(KeyCode.Space))
-                {
-                    if (!CanConfirmAction())
-                    {
-                        yield return null;
-                        continue;
-                    }
-
-                    var target = _currentTarget;
-
-                    if (targetSelector.IsValidTarget(actor, target, _currentTargetType))
-                    {
-                        if (UseItem(actor, _selectedItem, target))
-                        {
-                            CheckBattleEnd(actor, target);
-                            actionChosen = true;
-                        }
-                    }
-                }
-            }
-            else if (_currentCommand == CommandType.Run)
+            if (_currentCommand == CommandType.Run)
             {
                 HandleRun(actor);
                 actionChosen = true;
             }
-                yield return null;
+            else if (ReadActionConfirmation(actor))
+            {
+                var target = _currentTarget;
+                if (_currentCommand == CommandType.Attack)
+                {
+                    actionChosen = true;
+                    yield return StartCoroutine(PlayAttackSequence(actor, target));
+                }
+                else if (_currentCommand == CommandType.Skill)
+                {
+                    yield return StartCoroutine(ConfirmSelectedSkill(actor));
+                }
+                else if (_currentCommand == CommandType.Item && UseItem(actor, _selectedItem, target))
+                {
+                    CheckBattleEnd(actor, target);
+                    actionChosen = true;
+                }
+            }
+            yield return null;
         }
         if (commandPanel != null)
             commandPanel.Hide();
@@ -1823,12 +1763,43 @@ public class BattleManager : MonoBehaviour
         }
         return false;
     }
+    private bool ReadActionConfirmation(BaseController actor)
+    {
+        // Group skills have no single target, but still need Space to confirm.
+        bool group = _currentCommand == CommandType.Skill && _selectedSkill != null
+            && IsGroupTarget(_selectedSkill.targetType);
+        if (!group && !CanTargetSelect()) return false;
+
+        if (TutorialPanelController.IsTutorialActive || Time.timeScale <= 0f
+            || (skillPanel != null && skillPanel.IsOpen) || (itemPanel != null && itemPanel.IsOpen))
+        {
+            targetSelector.ResetClicks();
+            commandPanel?.SetConfirmHint(false);
+            return false;
+        }
+
+        if (!group)
+            targetSelector.HandleTargetSelectionInput(actor, _currentTargetType);
+
+        bool valid = group || targetSelector.IsValidTarget(actor, _currentTarget, _currentTargetType);
+        if (_currentCommand == CommandType.Item)
+            valid = valid && CanApplyBattleItemEffect(_selectedItem, _currentTarget);
+
+        bool ready = valid && CanConfirmAction();
+        bool confirm = ready && (Input.GetKeyDown(KeyCode.Space) || (!group && targetSelector.HasDoubleClick));
+        commandPanel?.SetConfirmHint(ready && !confirm, !group);
+        if (confirm || !valid) targetSelector.ResetClicks();
+        return confirm;
+    }
+
     private bool CanConfirmAction()
     {
         return cameraDirector == null || !cameraDirector.IsMoving;
     }
     private void NotifyInputState()
     {
+        targetSelector?.ResetClicks();
+        commandPanel?.SetConfirmHint(false);
         OnInputStateChanged?.Invoke(CanTargetSelect());
     }
     private void RequestReorder()

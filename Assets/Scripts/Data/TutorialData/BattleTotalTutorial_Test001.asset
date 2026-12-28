@@ -19,11 +19,13 @@ MonoBehaviour:
   - title: Commands
     message: When it is your turn, choose Attack, Skill, Item, or Run.
   - title: Enemy Target
-    message: After choosing an action, select an enemy target. You can click an enemy,
-      press Tab to cycle targets, or use A / D to move between enemies.
+    message: Click an enemy to select it. Use Tab or A / D to switch targets.
   - title: Ally Target
-    message: Some skills and items target party members. For now, press Tab to switch
-      between available ally targets.
+    message: For healing or items, click a party member or their portrait. You can
+      also switch targets with Tab or A / D.
+  - title: Confirm Action
+    message: Press Space to confirm, or double-click the same target. For group skills,
+      press Space. Press Esc or right-click to go back.
   - title: HP / MP
     message: HP reaching 0 means the character is defeated. Skills consume MP, and
       items can recover HP, MP, or revive defeated allies.
