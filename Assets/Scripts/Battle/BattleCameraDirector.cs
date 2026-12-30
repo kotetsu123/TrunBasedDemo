@@ -11,6 +11,7 @@ public class BattleCameraDirector : MonoBehaviour
     [SerializeField] private Transform defaultBattleShot;
     [SerializeField] private Transform playerGroupShot;
     [SerializeField] private Transform enemyGroupShot;
+    [SerializeField] private Transform enemyLineCenter;
 
     [Header("Move Settings")]
     [SerializeField]private float moveDuration = 0.35f;
@@ -26,6 +27,8 @@ public class BattleCameraDirector : MonoBehaviour
     private BaseController _lastTarget;
 
     private Coroutine _cameraMoveRoutine;
+    private BaseController _previewActor;
+    private float _previewYaw;
     private bool _isLocked;
     private Vector3 _meleeTravelPosition;
     private Quaternion _meleeTravelRotation;
@@ -36,6 +39,7 @@ public class BattleCameraDirector : MonoBehaviour
 
     public bool IsLocked => _isLocked;
     public bool IsMoving => _cameraMoveRoutine != null;
+    public bool IsPreviewPan { get; private set; }
 
     private void OnEnable()
     {
@@ -102,9 +106,9 @@ public class BattleCameraDirector : MonoBehaviour
     {
         LockCamera();
 
-        if (normalFocusActor != null && normalFocusTarget != null)
+        if (normalFocusActor != null && normalFocusTarget != null && targetCamera != null && interactionShotPoint != null)
         {
-            FocusPlayerSideTargetPreviewShot(normalFocusActor, normalFocusTarget);
+            FramePlayerPreview(normalFocusActor, normalFocusTarget);
         }
         else
         {
@@ -205,6 +209,13 @@ public class BattleCameraDirector : MonoBehaviour
         if(actor.data==null||target.data==null) 
             return;
 
+        // Locked skill shots retain their own framing.
+        if (!IsLocked && actor.data.Team == Team.Player && target.data.Team == Team.Enemy)
+        {
+            FramePlayerPreview(actor, target, durationOverride);
+            return;
+        }
+
         BaseController previewActor = actor;
         BaseController previewTarget = target;
 
@@ -240,6 +251,45 @@ public class BattleCameraDirector : MonoBehaviour
         MoveToShot(interactionShotPoint, durationOverride);
 
     }
+    private void FramePlayerPreview(BaseController actor, BaseController target, float? durationOverride = null)
+    {
+        // The middle formation slot stays in place even after its occupant dies.
+        Vector3 origin = actor.transform.position;
+        Vector3 direction = enemyLineCenter != null
+            ? Vector3.ProjectOnPlane(enemyLineCenter.position - origin, Vector3.up) : Vector3.forward;
+        if (direction == Vector3.zero) direction = Vector3.forward;
+        Quaternion facing = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, -10f, 0f);
+        float tanY = Mathf.Tan(targetCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+        float tanX = tanY * targetCamera.aspect;
+        // The spawner can move the actor into its slot before physics updates Collider.bounds.
+        Bounds body = actor.TryGetComponent(out BoxCollider hitbox) && hitbox.enabled
+            ? new Bounds(actor.transform.TransformPoint(hitbox.center), Vector3.Scale(hitbox.size, actor.transform.lossyScale))
+            : new Bounds(origin + Vector3.up * 0.5f, Vector3.up * 2f);
+        // Shorter characters need a closer shoulder view to clear the adjacent party slot.
+        float heightFactor = Mathf.InverseLerp(1.85f, 2.04f, body.size.y);
+        float depth = body.size.y * Mathf.Lerp(0.27f, 0.37f, heightFactor) / tanY;
+        Vector3 chest = body.center + Vector3.up * (body.size.y * Mathf.Lerp(0.31f, 0.235f, heightFactor));
+        Vector3 offset = new Vector3(0.74f * depth * tanX, 0f, -depth);
+
+        // Keep the current framing until a target reaches the actor or the command panel.
+        bool sameActor = _previewActor == actor;
+        Vector3 local = Quaternion.Inverse(facing) * (target.transform.position - chest) - offset;
+        float angle = Mathf.Atan2(local.x, local.z) * Mathf.Rad2Deg;
+        float left = Mathf.Atan(-0.44f * tanX) * Mathf.Rad2Deg;
+        float right = Mathf.Atan(0.74f * tanX) * Mathf.Rad2Deg;
+        float yaw = Mathf.Clamp(sameActor ? _previewYaw : 0f, angle - right, angle - left);
+        yaw = Mathf.Clamp(yaw, -8f, 8f);
+        if (sameActor && Mathf.Abs(_previewYaw - yaw) < 0.05f) return;
+
+        bool pan = sameActor && (!IsMoving || IsPreviewPan);
+        facing *= Quaternion.Euler(0f, yaw, 0f);
+        interactionShotPoint.SetPositionAndRotation(chest + facing * offset, facing * Quaternion.Euler(3f, 0f, 0f));
+        MoveToShot(interactionShotPoint, pan ? 0.18f : durationOverride);
+        _previewActor = actor;
+        _previewYaw = yaw;
+        IsPreviewPan = pan;
+    }
+
     public void FocusBattlePreviewShot(BaseController actor,BaseController target)
     {
         if (actor == null || target == null) return;
@@ -407,6 +457,7 @@ public class BattleCameraDirector : MonoBehaviour
     public void SnapToShot(Transform shot)
     {
         if (targetCamera == null || shot == null) return;
+        _previewActor = null;
 
         targetCamera.transform.position = shot.position;
         targetCamera.transform.rotation = shot.rotation;
@@ -414,6 +465,8 @@ public class BattleCameraDirector : MonoBehaviour
     public void MoveToShot(Transform shot,float?durationOverride=null)
     {
         if(targetCamera==null||shot==null) return;
+        _previewActor = null;
+        IsPreviewPan = false;
 
         if (_cameraMoveRoutine != null)
             StopCoroutine(_cameraMoveRoutine);
@@ -444,6 +497,7 @@ public class BattleCameraDirector : MonoBehaviour
         targetCamera.transform.position = targetPos;
         targetCamera.transform.rotation = targetRot;
         _cameraMoveRoutine = null;
+        IsPreviewPan = false;
     }
 }
 

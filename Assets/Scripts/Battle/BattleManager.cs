@@ -1800,7 +1800,7 @@ public class BattleManager : MonoBehaviour
 
     private bool CanConfirmAction()
     {
-        return cameraDirector == null || !cameraDirector.IsMoving;
+        return cameraDirector == null || !cameraDirector.IsMoving || cameraDirector.IsPreviewPan;
     }
     private void NotifyInputState()
     {
