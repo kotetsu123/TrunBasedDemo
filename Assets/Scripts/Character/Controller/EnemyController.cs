@@ -11,6 +11,7 @@ public class EnemyController : BaseController
     public HpBar hpbarPrefab;
     [SerializeField, Min(0f)] private float hpBarHeight = 1.5f;
     private HpBar hpBarInstance;
+    private readonly List<Renderer> _hiddenForAttack = new List<Renderer>();
 
     [SerializeField]
     private Canvas worldUICanvas;
@@ -138,6 +139,37 @@ public class EnemyController : BaseController
             hpBarInstance.UpdateHp();
         }
     }
+    private void LateUpdate()
+    {
+        var battle = BattleManager.Instance;
+        bool showBar = battle == null || !battle.isActiveAndEnabled
+            || battle.CurrentTarget == this || !battle.IsFocusingSingleEnemy;
+
+        // Keep all models selectable until the player confirms the action.
+        if (hpBarInstance != null && hpBarInstance.gameObject.activeSelf != showBar)
+            hpBarInstance.gameObject.SetActive(showBar);
+
+        if (!showBar && battle.HasConfirmedAction)
+        {
+            if (_hiddenForAttack.Count != 0) return;
+            GetComponentsInChildren(true, _hiddenForAttack);
+            _hiddenForAttack.RemoveAll(r => r.forceRenderingOff);
+            foreach (var renderer in _hiddenForAttack)
+                renderer.forceRenderingOff = true;
+        }
+        else if (_hiddenForAttack.Count != 0)
+            RestoreModel();
+    }
+
+    private void RestoreModel()
+    {
+        foreach (var renderer in _hiddenForAttack)
+            if (renderer != null) renderer.forceRenderingOff = false;
+        _hiddenForAttack.Clear();
+    }
+
+    private void OnDisable() => RestoreModel();
+
     public override void TakeDamage(int damage)
     {
         if (damage > 0 && FieldBattleContext.IsBossStoryRetreatTarget(data))

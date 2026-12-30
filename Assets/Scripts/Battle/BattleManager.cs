@@ -133,6 +133,12 @@ public class BattleManager : MonoBehaviour
     public BaseController CurrentTarget => _currentTarget;
     public BaseController PreviewTarget => _previewTarget;
     public CommandType CurrentCommand=> _currentCommand;
+
+    // A lethal hit clears CurrentTarget before the attacker returns to formation.
+    public bool IsFocusingSingleEnemy => isActing && !battleEnded && (_currentTarget != null || actionChosen)
+        && _currentTargetType == SkillTargetType.EnemySingle && CanTargetSelect()
+        && (_currentCommand == CommandType.Attack || (_currentCommand == CommandType.Skill && !skillPanel.IsOpen));
+    public bool HasConfirmedAction => actionChosen;
    
     void Awake()
     {
