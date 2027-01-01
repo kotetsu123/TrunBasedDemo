@@ -95,6 +95,13 @@ public class BattleCameraDirector : MonoBehaviour
         {
             Debug.Log($"[BattleIntro] Play Boss intro. player={player?.data?.Name}, target={target?.data?.Name}");
             yield return StartCoroutine(PlayBossBattleStartSequence(player, target));
+
+            // The first command panel can open before the intro finishes.
+            if (battle == null || battle.CurrentActor == null)
+                FocusBattlePreviewShot(normalFocusActor, normalFocusTarget);
+            else if (battle.CurrentActor.data.Team == Team.Player && !battle.HasConfirmedAction
+                     && battle.CurrentCommand == CommandType.None)
+                FocusBattlePreviewShot(battle.CurrentActor, battle.CurrentTarget ?? target);
             yield break;
         }
 
@@ -126,7 +133,7 @@ public class BattleCameraDirector : MonoBehaviour
         FocusEnemyGroup();
         yield return new WaitForSeconds(startSequenceFirstDelay);
         
-        FocusPlayerSideInteractionShot(player, target,2.0f);
+        FocusInteractionShot(player, target, 2.0f);
         yield return new WaitForSeconds(startSequenceSecondDelay);
          
        UnlockCamera();
@@ -190,13 +197,13 @@ public class BattleCameraDirector : MonoBehaviour
         if (actor.data.Team == Team.Player)
         {
             //玩家出手：正常顺序
-            FocusInteractionShot(actor, target, durationOverride);
+            FocusPlayerSideTargetPreviewShot(actor, target, durationOverride);
             return;
         }
         if (target.data.Team == Team.Player)
         {
             //敌人出手，镜头偏向玩家，所以颠倒顺序
-            FocusInteractionShot(target, actor, durationOverride);
+            FocusPlayerSideTargetPreviewShot(target, actor, durationOverride);
              return;
         }
         //都不是玩家，则默认规则
@@ -209,8 +216,8 @@ public class BattleCameraDirector : MonoBehaviour
         if(actor.data==null||target.data==null) 
             return;
 
-        // Locked skill shots retain their own framing.
-        if (!IsLocked && actor.data.Team == Team.Player && target.data.Team == Team.Enemy)
+        // Skills lock automatic camera changes, but use the same framing as selection.
+        if (actor.data.Team == Team.Player && target.data.Team == Team.Enemy)
         {
             FramePlayerPreview(actor, target, durationOverride);
             return;

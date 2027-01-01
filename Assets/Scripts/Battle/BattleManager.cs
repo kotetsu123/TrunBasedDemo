@@ -538,7 +538,7 @@ public class BattleManager : MonoBehaviour
                 var target = _currentTarget;
                 if (_currentCommand == CommandType.Attack)
                 {
-                    actionChosen = true;
+                    ConfirmTargetSelection();
                     yield return StartCoroutine(PlayAttackSequence(actor, target));
                 }
                 else if (_currentCommand == CommandType.Skill)
@@ -548,7 +548,7 @@ public class BattleManager : MonoBehaviour
                 else if (_currentCommand == CommandType.Item && UseItem(actor, _selectedItem, target))
                 {
                     CheckBattleEnd(actor, target);
-                    actionChosen = true;
+                    ConfirmTargetSelection();
                 }
             }
             yield return null;
@@ -1798,6 +1798,12 @@ public class BattleManager : MonoBehaviour
         return confirm;
     }
 
+    private void ConfirmTargetSelection()
+    {
+        actionChosen = true;
+        OnInputStateChanged?.Invoke(false);
+    }
+
     private bool CanConfirmAction()
     {
         return cameraDirector == null || !cameraDirector.IsMoving || cameraDirector.IsPreviewPan;
@@ -1983,7 +1989,7 @@ public class BattleManager : MonoBehaviour
         BaseController target = skill.targetType == SkillTargetType.Self ? actor : _currentTarget;
         if (!targetSelector.IsValidTarget(actor, target, skill.targetType))
             yield break;
-        actionChosen = true;
+        ConfirmTargetSelection();
         yield return StartCoroutine(PlaySkillSequence(actor, target, skill, skill.targetType));
     }
 
