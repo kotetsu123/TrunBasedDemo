@@ -7,6 +7,7 @@ public class EncounterTrigger : MonoBehaviour
 {
     [SerializeField] private string battleSceneName = "BattleScene";
     [SerializeField] private SceneTransitionController transitionController;
+    [SerializeField] private bool bossStoryBattle;
     [Header("Group Encounter")]
     [SerializeField] private float groupEncounterRadius = 4f;
     [SerializeField] private bool requireLineOfSightForGroup = true;
@@ -237,6 +238,7 @@ public class EncounterTrigger : MonoBehaviour
                 other.transform.rotation,
                 spawnIds,
                 encounterIds,
+                bossStoryBattle: bossStoryBattle,
                 battleBackdropId: battleBackdropId);
 
             SimplePlayerMovement playerController = other.gameObject.GetComponent<SimplePlayerMovement>();
