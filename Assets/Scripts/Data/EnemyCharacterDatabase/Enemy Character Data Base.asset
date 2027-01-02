@@ -116,14 +116,14 @@ MonoBehaviour:
   - characterId: boss_001
     Team: 1
     Name: boss_001
-    MaxHp: 750
-    Hp: 750
+    MaxHp: 1550
+    Hp: 1550
     MaxMp: 0
     Mp: 0
     Level: 3
     Exp: 0
     Attack: 70
-    Speed: 80
+    Speed: 95
     ActionValue: 0
     MaxActionValue: 200
     Portrait: {fileID: 21300000, guid: 531c2ee4a983c1744ac374c09e1791f1, type: 3}
@@ -135,7 +135,7 @@ MonoBehaviour:
       weight: 3
     - skill: {fileID: 11400000, guid: edf50fd4ed016294da85a03b36c342b9, type: 2}
       weight: 1
-    bossPhaseTwoHpRatio: 0.5
+    bossPhaseTwoHpRatio: 0.7
     bossPhaseTwoAoeSkill: {fileID: 11400000, guid: edf50fd4ed016294da85a03b36c342b9, type: 2}
     bossPhaseTwoSingleSkill: {fileID: 11400000, guid: 98a4d05ce4017f949a04c792d3ed9d19, type: 2}
     bossPhaseTwoDebuffSkill: {fileID: 11400000, guid: 0eb4ed56dccf4b3ba39db54d1605da10, type: 2}
